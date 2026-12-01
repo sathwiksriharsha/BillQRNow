@@ -1,4 +1,75 @@
 ---
-import ContentPage from '../components/ContentPage.astro'; import {corePages,routes} from '../data/routes'; const page=corePages.find(p=>p.slug==='all-tools');
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { corePages, routes } from '../data/routes';
+import { toolGuides } from '../data/toolGuides';
+
+const page = corePages.find(page => page.slug === 'all-tools')!;
+const groups = ['Payments', 'GST billing', 'People & HR', 'US & global'].map((label, index) => ({
+  id: ['payments', 'gst-billing', 'people-and-hr', 'us-and-global'][index],
+  label,
+  entries: routes.filter(route => route.category === label)
+}));
 ---
-<ContentPage page={page} routes={routes}/>
+<SiteLayout title={page.title} description={page.description} path="/all-tools">
+  <main class="directory-page" data-directory>
+    <header class="directory-intro">
+      <h1>Find a document tool</h1>
+      <p>Browse {routes.length} free tools for payments, invoices, workplace documents, and shipping paperwork.</p>
+      <div class="directory-search" data-directory-search hidden>
+        <label for="tool-search">Search tools</label>
+        <input id="tool-search" type="search" placeholder="Try payslip, GST invoice, or packing list" maxlength="120" autocomplete="off" />
+        <p data-directory-status role="status"></p>
+      </div>
+    </header>
+    <nav class="directory-jumps" aria-label="Tool categories">
+      {groups.map(group => <a href={`#${group.id}`} data-directory-jump={group.id}>{group.label}</a>)}
+    </nav>
+    {groups.map(group => (
+      <section class="directory-group" id={group.id} data-directory-group aria-labelledby={`${group.id}-heading`}>
+        <h2 id={`${group.id}-heading`}>{group.label}</h2>
+        <ul>
+          {group.entries.map(route => (
+            <li data-directory-entry data-search-text={`${route.slug} ${route.headline} ${route.category}`}>
+              <a href={`/${route.slug}`}><span>{toolGuides[route.slug]?.headline ?? route.title.split(' | ')[0].replace(/ \(Free(?:, No Login| PDF)\)$/, '')}</span><span aria-hidden="true">↗</span></a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </main>
+</SiteLayout>
+
+<script>
+  const directory = document.querySelector<HTMLElement>('[data-directory]');
+  const search = directory?.querySelector<HTMLInputElement>('#tool-search');
+  const controls = directory?.querySelector<HTMLElement>('[data-directory-search]');
+  const status = directory?.querySelector<HTMLElement>('[data-directory-status]');
+  if (directory && search && controls && status) {
+    const groups = Array.from(directory.querySelectorAll<HTMLElement>('[data-directory-group]')).map(section => ({
+      section,
+      entries: Array.from(section.querySelectorAll<HTMLElement>('[data-directory-entry]')),
+      jump: directory.querySelector<HTMLElement>(`[data-directory-jump="${section.id}"]`)
+    }));
+    const filter = () => {
+      const terms = search.value.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+      let count = 0;
+      for (const { section, entries, jump } of groups) {
+        let visible = 0;
+        for (const entry of entries) {
+          const keywords = `${entry.dataset.searchText ?? ''} ${entry.textContent}`.toLowerCase();
+          entry.hidden = !terms.every(term => keywords.includes(term));
+          if (!entry.hidden) visible++;
+        }
+        section.hidden = visible === 0;
+        if (jump) jump.hidden = section.hidden;
+        count += visible;
+      }
+      status.textContent = count === 0
+        ? 'No matching tools. Try a shorter search or clear the field.'
+        : `${count} ${count === 1 ? 'tool' : 'tools'}`;
+    };
+    search.addEventListener('input', filter);
+    controls.hidden = false;
+    filter();
+  }
+</script>

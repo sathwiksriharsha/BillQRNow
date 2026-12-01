@@ -10,6 +10,17 @@ const attr=(html:string,pattern:RegExp)=>html.match(pattern)?.[1]||'';
 const decodeEntities=(value:string)=>value.replace(/&#38;|&amp;/g,'&').replace(/&#39;|&#x27;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
 function outputFor(pathname:string){const clean=decodeURIComponent(pathname.split(/[?#]/)[0]).replace(/^\/+|\/+$/g,'');return clean?join(dist,clean,'index.html'):join(dist,'index.html');}
 describe('built SEO and privacy surface',()=>{
+ it('renders useful priority tool guides after the workbench and exposes the directory links without JS',()=>{
+  for(const slug of ['upi-qr-code-generator','gst-invoice-generator','hra-rent-receipt-generator','salary-slip-generator','us/commercial-invoice-generator','us/packing-list-generator']){
+   const html=text(outputFor('/'+slug));
+   const guide=html.indexOf('data-tool-guide');
+   expect(guide,slug).toBeGreaterThan(html.indexOf('data-workbench'));
+   expect(html.slice(guide),slug).toContain('Worked example');
+  }
+  const directory=text(outputFor('/all-tools'));
+  expect(directory).toContain('data-directory-search');
+  expect([...directory.matchAll(/<li\s+data-directory-entry\b/g)]).toHaveLength(routes.length);
+ });
  it('contains Cloudflare and sitemap artifacts at the canonical host',()=>{for(const name of ['sitemap-index.xml','sitemap-0.xml','robots.txt','_headers','_redirects'])expect(existsSync(join(dist,name)),`${name} should be in dist`).toBe(true);const sitemap=text(join(dist,'sitemap-0.xml'));expect(sitemap).toContain('https://billqrnow.pages.dev/');expect(text(join(dist,'robots.txt'))).toContain('https://billqrnow.pages.dev/sitemap-index.xml');});
  it('builds at least 66 pages and keeps every route slug dot-free',()=>{expect(files.length).toBeGreaterThanOrEqual(66);expect(routes).toHaveLength(60);for(const route of routes)expect(route.slug).not.toContain('.');});
  it('uses unique titles, descriptions, canonicals, and exactly one H1 on every page',()=>{const titles:string[]=[],descriptions:string[]=[];for(const file of files){const html=text(file);titles.push(attr(html,/<title>(.*?)<\/title>/i));descriptions.push(attr(html,/<meta\s+name="description"\s+content="([^"]*)"/i));const canon=attr(html,/<link\s+rel="canonical"\s+href="([^"]*)"/i);expect(canon).toMatch(/^https:\/\/billqrnow\.pages\.dev\//);expect((html.match(/<h1(?:\s[^>]*)?>/gi)||[]).length,relative(dist,file)).toBe(1);}expect(titles.every(Boolean)).toBe(true);expect(descriptions.every(Boolean)).toBe(true);expect(new Set(titles).size).toBe(files.length);expect(new Set(descriptions).size).toBe(files.length);});

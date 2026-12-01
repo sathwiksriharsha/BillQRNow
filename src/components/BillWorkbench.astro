@@ -5,7 +5,10 @@ import { currencyForRoute } from '../utils/routeCurrency';
 const { page } = Astro.props as { page: RoutePage };
 ---
 <section class="workbench" data-workbench data-mode={page.mode} data-slug={page.slug} data-currency={currencyForRoute(page.slug)} data-title={page.headline} aria-label="Interactive document workbench">
-  <div class="workbench-top"><div><span class="eyebrow">Your document studio</span><h2>Make it yours</h2><p>Everything stays on this device. Your details are never uploaded.</p></div><button class="sample-button" type="button" data-sample>⚡ Load Sample Data</button></div>
+  <div class="workbench-top">
+    <h2>{page.mode === 'upi-qr' ? 'Payment details' : 'Create your document'}</h2>
+    <button class="sample-button" type="button" data-sample>⚡ Load Sample Data</button>
+  </div>
   <div class="studio-grid">
     <form class="editor" data-editor onsubmit="return false"><div class="editor-heading"><h3>Document details</h3><span>Live preview</span></div><WorkbenchFields mode={page.mode} slug={page.slug}/>{page.mode!=='upi-qr'&&<div class="export-actions" data-exports><button class="button-primary" type="button" data-export>{page.mode==='payment-qr'?'Download Invoice PDF':'Download PDF'}</button>{page.mode==='us-customs-b2b'&&<><button type="button" class="button-secondary" data-export="packing">Packing list PDF</button><button type="button" class="button-secondary" data-export="combined">Combined 2-page PDF</button></>}</div>}<p class="form-message" data-message aria-live="polite"></p></form>
     <aside class="preview-panel"><div class="preview-head"><span>LIVE DOCUMENT</span><span class="live-dot">● Local</span></div>
